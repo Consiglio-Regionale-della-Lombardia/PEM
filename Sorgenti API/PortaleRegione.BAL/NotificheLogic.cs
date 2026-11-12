@@ -634,6 +634,8 @@ namespace PortaleRegione.BAL
             firma.Valida = true;
 
             await _unitOfWork.CompleteAsync();
+            var attoInDb = await _unitOfWork.DASI.Get(notifica.UIDAtto);
+            await _logicDasi.PreCompilaAreaPolitica(attoInDb);
         }
 
         public async Task AccettaRitiroFirma(string id)
@@ -645,6 +647,8 @@ namespace PortaleRegione.BAL
                 CryptoHelper.EncryptString(DateTime.Now.ToString("dd/MM/yyyy HH:mm"),
                     AppSettingsConfiguration.masterKey);
             await _unitOfWork.CompleteAsync();
+            var attoInDb = await _unitOfWork.DASI.Get(notifica.UIDAtto);
+            await _logicDasi.PreCompilaAreaPolitica(attoInDb);
             var atto = await _logicDasi.GetAttoDto(notifica.UIDAtto);
             SEDUTE seduta = null;
             if (atto.UIDSeduta.HasValue) seduta = await _unitOfWork.Sedute.Get(atto.UIDSeduta.Value);
@@ -656,7 +660,6 @@ namespace PortaleRegione.BAL
             var check_presentazione = await _logicDasi.ControlloFirmePresentazione(atto, true, seduta);
             if (!string.IsNullOrEmpty(check_presentazione))
             {
-                var attoInDb = await _unitOfWork.DASI.Get(notifica.UIDAtto);
                 attoInDb.IDStato = (int)StatiAttoEnum.COMPLETATO;
                 attoInDb.TipoChiusuraIter = (int)TipoChiusuraIterEnum.DECADUTO;
                 attoInDb.DataRitiro = DateTime.Now;

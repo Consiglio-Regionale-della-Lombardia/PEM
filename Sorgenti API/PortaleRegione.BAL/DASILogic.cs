@@ -289,6 +289,7 @@ namespace PortaleRegione.API.Controllers
 
                     await _logicAttiFirme.RimuoviFirme(attoInDb);
                     await _unitOfWork.CompleteAsync();
+                    await PreCompilaAreaPolitica(attoInDb);
                 }
 
                 //re-crypt del testo certificato
@@ -2048,13 +2049,22 @@ namespace PortaleRegione.API.Controllers
             }
         }
 
-        private async Task PreCompilaAreaPolitica(ATTI_DASI atto)
+        // #1714 da richiamare in ogni flusso che cambia le firme attive, deposito compreso
+        internal async Task PreCompilaAreaPolitica(ATTI_DASI atto)
         {
             try
             {
-                var firme = await _unitOfWork.Atti_Firme.GetFirmatari(atto, FirmeTipoEnum.ATTIVI);
+                // GetFirmatari mette in testa il primo firmatario anche se ha ritirato la firma (#525)
+                var firme = (await _unitOfWork.Atti_Firme.GetFirmatari(atto, FirmeTipoEnum.ATTIVI))
+                    .Where(f => string.IsNullOrEmpty(f.Data_ritirofirma))
+                    .ToList();
                 if (!firme.Any())
+                {
+                    // senza firme l'atto torna al valore con cui nasce
+                    atto.AreaPolitica = (int)AreaPoliticaIntEnum.Misto;
+                    await _unitOfWork.CompleteAsync();
                     return;
+                }
 
                 var tuttiMaggioranza = firme.All(item => item.id_AreaPolitica == (int)AreaPoliticaIntEnum.Maggioranza);
                 var tuttiMinoranza = firme.All(item => item.id_AreaPolitica == (int)AreaPoliticaIntEnum.Minoranza);
@@ -2337,6 +2347,8 @@ namespace PortaleRegione.API.Controllers
                     await _unitOfWork.CompleteAsync();
                 }
 
+                await PreCompilaAreaPolitica(atto);
+
                 try
                 {
                     var mailModel = new MailModel
@@ -2364,6 +2376,7 @@ namespace PortaleRegione.API.Controllers
             try
             {
                 var results = new Dictionary<Guid, string>();
+                var attiModificati = new List<ATTI_DASI>();
 
                 foreach (var idGuid in firmaModel.Lista)
                 {
@@ -2388,11 +2401,15 @@ namespace PortaleRegione.API.Controllers
                     var firma_da_ritirare =
                         await _unitOfWork.Atti_Firme.FindInCache(firma_utente.UIDAtto, firma_utente.UID_persona);
                     _unitOfWork.Atti_Firme.Remove(firma_da_ritirare);
+                    attiModificati.Add(atto);
 
                     results.Add(idGuid, "OK");
                 }
 
                 await _unitOfWork.CompleteAsync();
+                foreach (var atto in attiModificati)
+                    await PreCompilaAreaPolitica(atto);
+
                 return results;
             }
             catch (Exception e)
@@ -2534,6 +2551,9 @@ namespace PortaleRegione.API.Controllers
                 _unitOfWork.DASI.IncrementaContatore(contatore);
 
                 await _unitOfWork.CompleteAsync();
+
+                // #1714 l'area si verifica anche al deposito
+                await PreCompilaAreaPolitica(atto);
 
                 var new_nome_atto =
                     $"{Utility.GetText_Tipo(atto.Tipo)} {GetNome(atto.NAtto, atto.Progressivo)}";
