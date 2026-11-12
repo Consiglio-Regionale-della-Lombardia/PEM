@@ -2058,13 +2058,11 @@ namespace PortaleRegione.API.Controllers
                 var firme = (await _unitOfWork.Atti_Firme.GetFirmatari(atto, FirmeTipoEnum.ATTIVI))
                     .Where(f => string.IsNullOrEmpty(f.Data_ritirofirma))
                     .ToList();
-                if (!firme.Any())
-                {
-                    // senza firme l'atto torna al valore con cui nasce
-                    atto.AreaPolitica = (int)AreaPoliticaIntEnum.Misto;
-                    await _unitOfWork.CompleteAsync();
+
+                // Senza firme attive (atto ritirato o decaduto) resta l'ultima area. Le firme di prima della #1485
+                // non hanno l'area e su quegli atti la mette a mano UOLA: il calcolo darebbe misto maggioranza/minoranza
+                if (!firme.Any() || firme.Any(f => !f.id_AreaPolitica.HasValue))
                     return;
-                }
 
                 var tuttiMaggioranza = firme.All(item => item.id_AreaPolitica == (int)AreaPoliticaIntEnum.Maggioranza);
                 var tuttiMinoranza = firme.All(item => item.id_AreaPolitica == (int)AreaPoliticaIntEnum.Minoranza);
