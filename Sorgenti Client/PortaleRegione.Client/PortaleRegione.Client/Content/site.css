@@ -287,6 +287,10 @@ a.orange-text {
 	box-sizing: border-box;
 }
 
+/* Materialize da' a strong il peso 500, ma per Chrome il grassetto parte da 600:
+   nell'editor il bottone B lo rimetteva invece di toglierlo (#1713) */
+.trumbowyg-editor strong { font-weight: bold; }
+
 a { cursor: pointer }
 
 .bodyEMClass > table > tbody > tr { border-bottom: unset !important; }
