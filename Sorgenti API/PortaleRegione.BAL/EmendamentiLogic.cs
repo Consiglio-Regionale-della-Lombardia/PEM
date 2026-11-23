@@ -545,6 +545,7 @@ namespace PortaleRegione.BAL
                         
                         await _logicFirme.RimuoviFirme(em);
                         await _unitOfWork.CompleteAsync();
+                        await PreCompilaAreaPolitica(em);
                     }
                 }
             }
@@ -1176,6 +1177,7 @@ namespace PortaleRegione.BAL
             try
             {
                 var results = new Dictionary<Guid, string>();
+                var emendamenti = new List<EM>();
 
                 foreach (var idGuid in firmaModel.Lista)
                 {
@@ -1200,10 +1202,16 @@ namespace PortaleRegione.BAL
                     var firma_da_ritirare = await _unitOfWork.Firme.Get(firma_utente.UIDEM, firma_utente.UID_persona);
                     _unitOfWork.Firme.Remove(firma_da_ritirare);
 
+                    emendamenti.Add(em);
                     results.Add(idGuid, "OK");
                 }
 
                 await _unitOfWork.CompleteAsync();
+
+                // #1715 il ricalcolo legge le firme dal DB: va fatto dopo aver salvato le cancellazioni
+                foreach (var em in emendamenti)
+                    await PreCompilaAreaPolitica(em);
+
                 return results;
             }
             catch (Exception e)
@@ -1298,6 +1306,9 @@ namespace PortaleRegione.BAL
                         UIDEM = idGuid
                     });
                     await _unitOfWork.CompleteAsync();
+
+                    // #1715 l'area politica conta le firme presenti al deposito, qualunque flusso le abbia cambiate prima
+                    await PreCompilaAreaPolitica(em);
 
                     // #1499
                     if (em.Rif_UIDEM.HasValue)
