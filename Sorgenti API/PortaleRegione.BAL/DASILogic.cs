@@ -1946,7 +1946,9 @@ namespace PortaleRegione.API.Controllers
                     if (!firmaUfficio)
                         tipoAreaFirma = await _unitOfWork.Gruppi.GetTipoArea(persona.Gruppo.id_gruppo);
                     else
-                        tipoAreaFirma = await _unitOfWork.Gruppi.GetTipoArea(atto.id_gruppo);
+                        // #1716 nel cartaceo arriva il gruppo del consigliere, già controllato in FirmaAttoUfficio;
+                        // il gruppo 0 è solo della segreteria che firma da sé, e lì vale quello dell'atto
+                        tipoAreaFirma = await _unitOfWork.Gruppi.GetTipoArea(id_gruppo > 0 ? id_gruppo : atto.id_gruppo);
 
                     await _unitOfWork.Atti_Firme.Firma(idGuid,
                         persona.UID_persona,
@@ -4416,6 +4418,8 @@ namespace PortaleRegione.API.Controllers
                 {
                     var gruppo =
                         await _logicPersona.GetGruppoAttualePersona(attoInDb.UIDPersonaProponente.Value, false);
+                    if (gruppo == null)
+                        throw new InvalidOperationException("Il proponente non ha un gruppo politico in corso.");
                     attoInDb.id_gruppo = gruppo.id_gruppo;
                 }
             }
@@ -4633,14 +4637,32 @@ namespace PortaleRegione.API.Controllers
 
         private async Task FirmaAttoUfficio(AttoDASIDto dto)
         {
-            foreach (var firma_cartacea in dto.FirmeCartacee)
+            // #1716 l'area della firma è quella del gruppo del consigliere: se non si può leggere il deposito si ferma
+            // qui, prima di scrivere firme, invece di prendere un'area scelta d'ufficio
+            var firmatari = new List<PersonaDto>();
+            var senzaArea = new List<string>();
+            foreach (var uid_persona in dto.FirmeCartacee.Select(f => new Guid(f.uid)).Distinct())
             {
-                var uid_persona = new Guid(firma_cartacea.uid);
                 var check_firmato = await _unitOfWork.Atti_Firme.CheckFirmato(dto.UIDAtto, uid_persona);
                 if (check_firmato) continue;
 
                 var persona = await _logicPersona.GetPersona(uid_persona);
                 persona.Gruppo = await _logicPersona.GetGruppoAttualePersona(persona.UID_persona, false);
+                if (persona.Gruppo == null)
+                    senzaArea.Add($"{persona.DisplayName}: nessun gruppo politico in corso");
+                else if (await _unitOfWork.Gruppi.GetJoinGruppoAdmin(persona.Gruppo.id_gruppo) == null)
+                    senzaArea.Add(
+                        $"{persona.DisplayName}: il gruppo {persona.Gruppo.codice_gruppo} non ha l'area politica");
+                else
+                    firmatari.Add(persona);
+            }
+
+            if (senzaArea.Any())
+                throw new InvalidOperationException(
+                    $"Atto non presentato: manca l'area politica di alcuni firmatari. {string.Join(". ", senzaArea)}. Rivolgersi all'amministratore di sistema.");
+
+            foreach (var persona in firmatari)
+            {
                 var result_firma = await Firma(
                     new ComandiAzioneModel
                     {
