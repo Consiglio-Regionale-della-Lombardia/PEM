@@ -1,7 +1,9 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>netstandard2.0</TargetFramework>
+    <!-- Lo carica il servizio Scheduler, in .NET Framework 4.8: con netstandard2.0 SqlConnection
+         arriva dal pacchetto NuGet System.Data.SqlClient, che il servizio non ha. -->
+    <TargetFramework>net48</TargetFramework>
   </PropertyGroup>
 
   <ItemGroup>

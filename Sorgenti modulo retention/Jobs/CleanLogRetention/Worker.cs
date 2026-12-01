@@ -38,6 +38,7 @@ namespace CleanLogRetention
 
         public async Task<bool> ExecuteAsync()
         {
+            var inizio = DateTime.Now;
             try
             {
                 // Otteniamo le tabelle dalla configurazione
@@ -83,6 +84,9 @@ namespace CleanLogRetention
             catch (Exception ex)
             {
                 Console.WriteLine($"Errore durante l'esecuzione: {ex.Message}");
+                // Il servizio Windows non ha una console: senza questa riga un errore di connessione
+                // o di parametri non lascia traccia
+                Scrivi($"DataInizio: {inizio:yyyy-MM-dd HH:mm:ss}, DataFine: {DateTime.Now:yyyy-MM-dd HH:mm:ss}, Errore: {ex.Message}");
                 return false;
             }
         }
