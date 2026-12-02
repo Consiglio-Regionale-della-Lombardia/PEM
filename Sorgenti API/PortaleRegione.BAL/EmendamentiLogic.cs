@@ -2256,12 +2256,6 @@ namespace PortaleRegione.BAL
         {
             try
             {
-                // N_EM viaggia in chiaro dal client e va cifrato prima della comparazione su EM.N_EM
-                foreach (var filterStatement in model.filtro.Where(filterStatement =>
-                             filterStatement.PropertyId == nameof(EmendamentiDto.N_EM)))
-                    filterStatement.Value =
-                        CryptoHelper.EncryptString(filterStatement.Value.ToString(), AppSettingsConfiguration.masterKey);
-
                 var queryExtended = CreateQueryExtendedRequestEM(model, persona);
 
                 var queryFilter = new Filter<EM>();
@@ -2293,11 +2287,6 @@ namespace PortaleRegione.BAL
             try
             {
                 var filterModel = model.filtro.ToList();
-
-                foreach (var filterStatement in model.filtro.Where(filterStatement =>
-                             filterStatement.PropertyId == nameof(EmendamentiDto.N_EM)))
-                    filterStatement.Value =
-                        CryptoHelper.EncryptString(filterStatement.Value.ToString(), AppSettingsConfiguration.masterKey);
 
                 var queryExtended = CreateQueryExtendedRequestEM(model, persona);
 
