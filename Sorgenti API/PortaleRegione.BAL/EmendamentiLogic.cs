@@ -2843,6 +2843,26 @@ namespace PortaleRegione.BAL
                 model.filtro.Remove(subEmStmt);
             }
 
+            // #1718 - Con "Sub-emendamenti: Si" il numero cercato e' quello del SUBEM, che non ha mai
+            // N_EM ne' Progressivo. Statement nuovo: i filtri restituiti al client restano com'erano.
+            if (qx.SoloSubEM == true)
+            {
+                var numeri = model.filtro
+                    .Where(f => f.PropertyId == nameof(EmendamentiDto.N_EM))
+                    .ToList();
+                foreach (var s in numeri)
+                {
+                    model.filtro.Remove(s);
+                    model.filtro.Add(new FilterStatement<EmendamentiDto>
+                    {
+                        PropertyId = nameof(EmendamentiDto.N_SUBEM),
+                        Operation = s.Operation,
+                        Value = s.Value,
+                        Connector = s.Connector
+                    });
+                }
+            }
+
             // Tags: payload JSON serializzato (array di TagDto)
             var tagsStmt = model.filtro.FirstOrDefault(f => f.PropertyId == "Tags");
             if (tagsStmt != null)
