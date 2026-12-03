@@ -1027,7 +1027,7 @@ Store procedure che esegue tutte le operazioni per spostare un atto (es. PDL) in
 Store procedure che esegue tutte le operazioni per spostare in una posizione successiva l'ordine di votazione di un emendamento
 
 #### ORDINA_EM_TRATTAZIONE
-Store procedure che esegue le operazioni di ordinamento automatico (di votazione) di tutti gli emendamenti depositati su un pdl
+Store procedure che esegue le operazioni di ordinamento automatico (di votazione) di tutti gli emendamenti depositati su un pdl. Ogni subemendamento va subito prima dell'emendamento a cui si riferisce
 
 #### SPOSTA_EM_TRATTAZIONE
 Store procedure che esegue tutte le operazioni per spostare nella posizione specificata l'ordine di votazione di un emendamento
@@ -1054,6 +1054,9 @@ Aggiunge alla tabella REPORTS la colonna FileSeparati, con default 0 per i repor
 
 #### 2026-11-02_001_ATTI_DASI_Timestamp_bozze.sql
 Riporta a NULL la data di presentazione delle bozze DASI rimaste al 01/01/1970, il valore iniziale che l'entità ATTI_DASI dava a Timestamp fino al 2024
+
+#### 2026-12-03_001_ORDINA_EM_TRATTAZIONE_sub.sql
+Ricrea la procedura ORDINA_EM_TRATTAZIONE perché l'ordinamento automatico metta ogni subemendamento subito prima del suo emendamento
 
 
 ## Diagramma_Entita-Relazioni
