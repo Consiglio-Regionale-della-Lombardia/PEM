@@ -73,6 +73,10 @@
     var ListaEM = [];
 
     async function LoadMetaDatiEM(em) {
+        // Il modale resta nella pagina tra un'apertura e l'altra: senza questo Salva, i campi
+        // e gli Sposta lavorerebbero anche sugli EM aperti prima.
+        $("#modalMetaDati").find("*").off(".metaDatiEM");
+
         var cacheEM = ListaEM.filter(e => e.UIDEM == em.UIDEM);
         if (cacheEM.length <= 0) {
             ListaEM.push(em); // aggiungo em alla lista per gestire il reset delle modifiche
@@ -82,12 +86,6 @@
 
         var container_testo = $('#EditorTesto').parent();
         var editor_testo = $(container_testo).find(".trumbowyg-editor");
-
-        $("#btnSposta_MetaDatiPartial").on("click",
-            function() {
-                $('#modalMetaDati').modal("close");
-                Sposta_EMTrattazione(em.UIDEM);
-            });
 
         $("input[type=radio][name='Parte']").change(async function() {
             em.IDParte = this.value;
@@ -101,18 +99,18 @@
             await LoadMetaDati_Parte(em);
         });
 
-        $('#NTitolo').keyup(function() {
+        $('#NTitolo').on("keyup.metaDatiEM", function() {
             em.NTitolo = this.value;
         });
-        $('#NCapo').keyup(function() {
+        $('#NCapo').on("keyup.metaDatiEM", function() {
             em.NCapo = this.value;
         });
-        $('#NProgramma').change(function() {
+        $('#NProgramma').on("change.metaDatiEM", function() {
             em.NProgramma = this.value;
         });
         //EVENTI TESTO
         var carica_testo = true;
-        $('#EditorTesto').parent().keyup(function() {
+        $('#EditorTesto').parent().on("keyup.metaDatiEM", function() {
             if (carica_testo) {
                 if ($("input[type=radio][name='Testo']:checked").val() == 0) {
                     carica_testo = false;
@@ -120,7 +118,7 @@
                 }
             }
         });
-        $("input[type=radio][name='Testo']").change(function() {
+        $("input[type=radio][name='Testo']").on("change.metaDatiEM", function() {
             if (carica_testo) {
                 if (this.value == 0) {
                     editor_testo.html(em.TestoEM_originale);
@@ -142,14 +140,14 @@
                 }
             }
         });
-        $('#NotePubbliche').keyup(function() {
+        $('#NotePubbliche').on("keyup.metaDatiEM", function() {
             em.NOTE_Griglia = this.value;
         });
-        $('#NotePrivate').keyup(function() {
+        $('#NotePrivate').on("keyup.metaDatiEM", function() {
             em.NOTE_EM = this.value;
         });
 
-        $('#btnSalvaMetaDatiPartial').click(function() {
+        $('#btnSalvaMetaDatiPartial').on("click.metaDatiEM", function() {
             $('#modalMetaDati').modal("close");
             waiting(true);
             
@@ -166,7 +164,14 @@
                 contentType: "application/json",
                 dataType: "json"
             }).done(function(result) {
-                location.reload();
+                // L'errore dell'API arriva con HTTP 200: col reload finiva nascosto
+                if (result && result.message) {
+                    waiting(false);
+                    $('#modalMetaDati').modal("open");
+                    ErrorAlert(result.message);
+                    return;
+                }
+                AggiornaVistaEM(em.UIDEM);
             }).fail(function(err) {
                 waiting(false);
                 $('#modalMetaDati').modal("open");
@@ -218,7 +223,7 @@
         $("#ddlAreaPolitica").children('[value="' + em.AreaPolitica + '"]').prop('selected', true);
         $('#ddlAreaPolitica').formSelect();
 
-        $("#ddlAreaPolitica").on("change", function() {
+        $("#ddlAreaPolitica").on("change.metaDatiEM", function() {
             em.AreaPolitica = this.value;
         });
     }
@@ -399,7 +404,7 @@
             $('#NProgramma').val(em.NProgramma);
             await LoadMetaDati_Parte_TitoliMissione(em);
 
-            $(select).change(function() {
+            $(select).on("change.metaDatiEM", function() {
                 em.NMissione = this.value;
             });
         } else {
@@ -427,7 +432,7 @@
 
             $(select).formSelect();
 
-            $(select).change(function() {
+            $(select).on("change.metaDatiEM", function() {
                 em.NTitoloB = this.value;
             });
         }

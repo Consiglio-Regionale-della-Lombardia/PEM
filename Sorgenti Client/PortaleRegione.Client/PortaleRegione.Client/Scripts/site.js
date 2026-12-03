@@ -350,21 +350,46 @@ async function openMetaDati(emendamentoUId) {
     await LoadMetaDatiEM(em);
     $("#modalMetaDati").modal("open");
 
-    $("#btnSposta_MetaDatiPartial").on("click",
+    // Li toglie LoadMetaDatiEM alla prossima apertura, insieme agli altri gestori del modale
+    $("#btnSposta_MetaDatiPartial").on("click.metaDatiEM",
         function() {
             Sposta_EMTrattazione(em);
         });
-    $("#btnSpostaUP_MetaDatiPartial").on("click",
+    $("#btnSpostaUP_MetaDatiPartial").on("click.metaDatiEM",
         function() {
             SpostaUP_EMTrattazione(em);
         });
-    $("#btnSpostaDOWN_MetaDatiPartial").on("click",
+    $("#btnSpostaDOWN_MetaDatiPartial").on("click.metaDatiEM",
         function() {
             SpostaDOWN_EMTrattazione(em);
         });
 }
 
+// Dalla vista di ordinamento (drag&drop) si resta li': il reload riporterebbe alla griglia di lavoro.
+async function AggiornaVistaEM(uidEm) {
+    if (!$("#pnlOrdinamento").is(":visible") || typeof CaricaEmendamenti !== "function") {
+        location.reload();
+        return;
+    }
+
+    $("#modalMetaDati").modal("close");
+    waiting(true);
+    await CaricaEmendamenti();
+    waiting(false);
+
+    var riga = uidEm ? $("#tableOrdinamento > li[data-uidem='" + uidEm + "']") : $();
+    if (riga.length == 0)
+        return;
+    riga[0].scrollIntoView({ block: "center" });
+    riga.addClass("yellow lighten-4");
+    setTimeout(function() {
+            riga.removeClass("yellow lighten-4");
+        },
+        2000);
+}
+
 function Sposta_EMTrattazione(em) {
+    $("#modalMetaDati").modal("close");
 
     swal("Sposta emendamento selezionato in una posizione precisa",
             {
@@ -394,7 +419,7 @@ function Sposta_EMTrattazione(em) {
                         icon: "error"
                     });
                 } else {
-                    location.reload();
+                    AggiornaVistaEM(em.UIDEM);
                 }
             }).fail(function(err) {
                 console.log("error", err);
@@ -413,7 +438,7 @@ function SpostaUP_EMTrattazione(em) {
             if (data.message) {
                 ErrorAlert(data.message);
             } else {
-                location.reload();
+                AggiornaVistaEM(em.UIDEM);
             }
         }).fail(function (err) {
             console.log("error", err);
@@ -436,7 +461,7 @@ function SpostaDOWN_EMTrattazione(em) {
                 icon: "error"
             });
         } else {
-            location.reload();
+            AggiornaVistaEM(em.UIDEM);
         }
     }).fail(function(err) {
         console.log("error", err);
@@ -1407,7 +1432,7 @@ function Ordina_EMTrattazione(attoUId) {
                     buttons: true,
                 })
                 .then((willDelete) => {
-                    location.reload();
+                    AggiornaVistaEM();
                 });
 
         }
