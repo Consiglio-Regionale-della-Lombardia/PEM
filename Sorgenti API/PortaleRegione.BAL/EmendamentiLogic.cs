@@ -341,6 +341,14 @@ namespace PortaleRegione.BAL
         {
             try
             {
+                // #1724 progressivo e id_gruppo vengono dal gruppo del proponente: senza, l'insert non parte
+                if (persona == null)
+                    throw new InvalidOperationException(
+                        "Il proponente non risulta tra gli utenti di PEM: l'emendamento non è stato salvato. Contatta l'amministratore del sistema PEM.");
+                if (persona.Gruppo == null)
+                    throw new InvalidOperationException(
+                        $"Il proponente {persona.DisplayName} non ha un gruppo politico in corso in anagrafica: l'emendamento non è stato salvato. Contatta l'amministratore del sistema PEM.");
+
                 InputSanitizer.ValidateAndThrowIfDangerous(emendamentoDto.TestoEM_originale, "Testo emendamento");
                 emendamentoDto.TestoEM_originale = emendamentoDto.TestoEM_originale;
                 InputSanitizer.ValidateAndThrowIfDangerous(emendamentoDto.TestoREL_originale, "Relazione illustrativa");
@@ -1456,7 +1464,7 @@ namespace PortaleRegione.BAL
                         var emDto = await GetEM_DTO(em, atto, null, null, null, false);
                         var resultOpenData = await GetEM_OPENDATA(emDto, atto,
                             firmeDto,
-                            Users.First(p => p.UID_persona == em.UIDPersonaProponente));
+                            await LeggiUtente(em.UIDPersonaProponente));
                         wsOD.UpsertEM(resultOpenData, AppSettingsConfiguration.OpenData_PrivateToken);
                     }
                 }
@@ -1697,18 +1705,15 @@ namespace PortaleRegione.BAL
 
                 emendamentoDto.Firmato_Dal_Proponente =
                     await _unitOfWork.Firme.CheckFirmato(em.UIDEM, em.UIDPersonaProponente);
-                emendamentoDto.PersonaProponente =
-                    Users.First(p => p.UID_persona == em.UIDPersonaProponente);
-                emendamentoDto.PersonaCreazione = Users.First(p => p.UID_persona == em.UIDPersonaCreazione);
+                emendamentoDto.PersonaProponente = await LeggiUtente(em.UIDPersonaProponente);
+                emendamentoDto.PersonaCreazione = await LeggiUtente(em.UIDPersonaCreazione);
                 if (!string.IsNullOrEmpty(emendamentoDto.DataDeposito))
-                    emendamentoDto.PersonaDeposito =
-                        Users.First(p => p.UID_persona == em.UIDPersonaDeposito);
+                    emendamentoDto.PersonaDeposito = await LeggiUtente(em.UIDPersonaDeposito);
 
                 if (emendamentoDto.UIDPersonaModifica.HasValue)
-                    emendamentoDto.PersonaModifica =
-                        Users.First(p => p.UID_persona == em.UIDPersonaModifica);
+                    emendamentoDto.PersonaModifica = await LeggiUtente(em.UIDPersonaModifica);
 
-                var gruppo = Groups.First(i => i.id_gruppo == em.id_gruppo);
+                var gruppo = await LeggiGruppo(em.id_gruppo);
                 emendamentoDto.gruppi_politici = gruppo;
 
                 if (persona == null) return emendamentoDto;
@@ -1815,9 +1820,8 @@ namespace PortaleRegione.BAL
 
                 emendamentoDto.Firmato_Dal_Proponente =
                     await _unitOfWork.Firme.CheckFirmato(em.UIDEM, em.UIDPersonaProponente);
-                emendamentoDto.PersonaProponente =
-                    Users.First(p => p.UID_persona == em.UIDPersonaProponente);
-                emendamentoDto.gruppi_politici = Groups.First(i => i.id_gruppo == em.id_gruppo);
+                emendamentoDto.PersonaProponente = await LeggiUtente(em.UIDPersonaProponente);
+                emendamentoDto.gruppi_politici = await LeggiGruppo(em.id_gruppo);
 
                 return emendamentoDto;
             }
@@ -1871,8 +1875,7 @@ namespace PortaleRegione.BAL
                 if (!string.IsNullOrEmpty(emendamentoDto.DataDeposito))
                     emendamentoDto.DataDeposito = BALHelper.Decrypt(emendamentoDto.DataDeposito);
 
-                emendamentoDto.PersonaProponente =
-                    Users.First(p => p.UID_persona == em.UIDPersonaProponente);
+                emendamentoDto.PersonaProponente = await LeggiUtente(em.UIDPersonaProponente);
 
                 return emendamentoDto;
             }
@@ -2317,9 +2320,8 @@ namespace PortaleRegione.BAL
                             subem = await GetEM_DTO(em.Rif_UIDEM.Value);
                         }
 
-                        em.PersonaProponente =
-                            Users.First(p => p.UID_persona == em.UIDPersonaProponente);
-                        em.gruppi_politici = Groups.First(i => i.id_gruppo == em.id_gruppo);
+                        em.PersonaProponente = await LeggiUtente(em.UIDPersonaProponente);
+                        em.gruppi_politici = await LeggiGruppo(em.id_gruppo);
                         result.Add(em);
                     }
                     catch (Exception e)
@@ -2615,9 +2617,9 @@ namespace PortaleRegione.BAL
                     f.Timestamp > Convert.ToDateTime(em.DataDeposito));
 
                 result +=
-                    $"{GetFirmatariEM_OPENDATA(firmeAnte.ToList(), RuoliIntEnum.Amministratore_PEM)}{separatore}";
+                    $"{await GetFirmatariEM_OPENDATA(firmeAnte.ToList(), RuoliIntEnum.Amministratore_PEM)}{separatore}";
                 result +=
-                    $"{GetFirmatariEM_OPENDATA(firmePost.ToList(), RuoliIntEnum.Amministratore_PEM)}{separatore}";
+                    $"{await GetFirmatariEM_OPENDATA(firmePost.ToList(), RuoliIntEnum.Amministratore_PEM)}{separatore}";
             }
             else
             {
@@ -2631,7 +2633,7 @@ namespace PortaleRegione.BAL
             return result;
         }
 
-        public string GetFirmatariEM_OPENDATA(IEnumerable<FirmeDto> firmeDtos, RuoliIntEnum ruolo)
+        public async Task<string> GetFirmatariEM_OPENDATA(IEnumerable<FirmeDto> firmeDtos, RuoliIntEnum ruolo)
         {
             if (firmeDtos == null) return "--";
 
@@ -2643,7 +2645,7 @@ namespace PortaleRegione.BAL
                 {
                     if (ruolo == RuoliIntEnum.Amministratore_PEM)
                     {
-                        var firmatario = Users.First(p => p.UID_persona == firmeDto.UID_persona);
+                        var firmatario = await LeggiUtente(firmeDto.UID_persona);
                         result +=
                             $"{firmatario.id_persona}-{firmeDto.FirmaCert}; ";
                     }
@@ -2656,7 +2658,7 @@ namespace PortaleRegione.BAL
                 {
                     if (ruolo == RuoliIntEnum.Amministratore_PEM)
                     {
-                        var firmatario = Users.First(p => p.UID_persona == firmeDto.UID_persona);
+                        var firmatario = await LeggiUtente(firmeDto.UID_persona);
                         result +=
                             $"{firmatario.id_persona}-{firmeDto.FirmaCert} (ritirata); ";
                     }

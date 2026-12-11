@@ -156,6 +156,8 @@ namespace PortaleRegione.BAL
         public async Task<PersonaDto> GetPersona(Guid proponenteUId, bool isGiunta)
         {
             var persona = _mapper.Map<View_UTENTI, PersonaDto>(await _unitOfWork.Persone.Get(proponenteUId));
+            if (persona == null)
+                return null;
             persona.Gruppo = await GetGruppoAttualePersona(persona.UID_persona, isGiunta);
             return persona;
         }

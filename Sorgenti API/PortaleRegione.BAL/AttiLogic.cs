@@ -85,8 +85,7 @@ namespace PortaleRegione.BAL
 
                     appoggio.Relatori = await GetRelatori(appoggio.UIDAtto);
                     if (appoggio.UIDAssessoreRiferimento.HasValue)
-                        appoggio.PersonaAssessore =
-                            Users.First(p => p.UID_persona == appoggio.UIDAssessoreRiferimento);
+                        appoggio.PersonaAssessore = await LeggiUtente(appoggio.UIDAssessoreRiferimento);
 
                     if (appoggio.NAtto == "$$")
                     {

@@ -123,6 +123,39 @@ namespace PortaleRegione.BAL
             Groups = personeInDbLight;
         }
 
+        // #1724 Users e Groups si ricaricano una volta l'ora: un'utenza o un gruppo nati dopo l'ultimo
+        // caricamento mancano dalla cache anche se sono nel DB. Su una mancanza la riga si legge dal DB.
+        internal async Task<PersonaLightDto> TrovaUtente(Guid? uid)
+        {
+            if (!uid.HasValue)
+                return null;
+
+            var utente = Users.FirstOrDefault(p => p.UID_persona == uid.Value);
+            if (utente != null)
+                return utente;
+
+            var utenteInDb = await _unitOfWork.Persone.Get(uid.Value);
+            return utenteInDb == null ? null : _mapper.Map<View_UTENTI, PersonaLightDto>(utenteInDb);
+        }
+
+        internal async Task<PersonaLightDto> LeggiUtente(Guid? uid)
+        {
+            return await TrovaUtente(uid) ?? throw new InvalidOperationException($"Utente {uid} non trovato");
+        }
+
+        internal async Task<GruppiDto> LeggiGruppo(int id_gruppo)
+        {
+            var gruppo = Groups.FirstOrDefault(g => g.id_gruppo == id_gruppo);
+            if (gruppo != null)
+                return gruppo;
+
+            var gruppoInDb = await _unitOfWork.Gruppi.Get(id_gruppo);
+            if (gruppoInDb == null)
+                throw new InvalidOperationException($"Gruppo {id_gruppo} non trovato");
+
+            return _mapper.Map<View_gruppi_politici_con_giunta, GruppiDto>(gruppoInDb);
+        }
+
 
         internal string ByteArrayToFile(byte[] byteArray)
         {

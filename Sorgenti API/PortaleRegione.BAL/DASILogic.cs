@@ -1417,7 +1417,7 @@ namespace PortaleRegione.API.Controllers
             }
 
             dto.PersonaProponente = attoInDb.UIDPersonaProponente.HasValue
-                ? Users.First(p => p.UID_persona == attoInDb.UIDPersonaProponente)
+                ? await LeggiUtente(attoInDb.UIDPersonaProponente)
                 : dto.PersonaCreazione;
 
             if (attoInDb.UIDSeduta.HasValue)
@@ -1495,14 +1495,13 @@ namespace PortaleRegione.API.Controllers
                     if (!string.IsNullOrEmpty(attoInDb.Atto_Certificato))
                         dto.Atto_Certificato = BALHelper.Decrypt(attoInDb.Atto_Certificato, attoInDb.Hash);
 
-                dto.PersonaCreazione = Users.FirstOrDefault(p => p.UID_persona == attoInDb.UIDPersonaCreazione);
+                dto.PersonaCreazione = await TrovaUtente(attoInDb.UIDPersonaCreazione);
                 dto.PersonaProponente = attoInDb.UIDPersonaProponente != null
-                    ? Users.First(p => p.UID_persona == attoInDb.UIDPersonaProponente)
+                    ? await LeggiUtente(attoInDb.UIDPersonaProponente)
                     : dto.PersonaCreazione;
 
                 if (dto.UIDPersonaModifica.HasValue)
-                    dto.PersonaModifica =
-                        Users.First(p => p.UID_persona == attoInDb.UIDPersonaModifica);
+                    dto.PersonaModifica = await LeggiUtente(attoInDb.UIDPersonaModifica);
 
                 if (columns.Contains(nameof(AttiDASIColums.Firme))
                     || columns.Contains(nameof(AttiDASIColums.Firme_dopo_deposito))
@@ -1667,10 +1666,9 @@ namespace PortaleRegione.API.Controllers
                 {
                     dto.CommissioniProponenti = await _unitOfWork.DASI.GetCommissioniProponenti(attoInDb.UIDAtto);
 
-                    dto.PersonaRelatore1 = Users.FirstOrDefault(p => p.UID_persona == attoInDb.UIDPersonaRelatore1);
-                    dto.PersonaRelatore2 = Users.FirstOrDefault(p => p.UID_persona == attoInDb.UIDPersonaRelatore2);
-                    dto.PersonaRelatoreMinoranza =
-                        Users.FirstOrDefault(p => p.UID_persona == attoInDb.UIDPersonaRelatoreMinoranza);
+                    dto.PersonaRelatore1 = await TrovaUtente(attoInDb.UIDPersonaRelatore1);
+                    dto.PersonaRelatore2 = await TrovaUtente(attoInDb.UIDPersonaRelatore2);
+                    dto.PersonaRelatoreMinoranza = await TrovaUtente(attoInDb.UIDPersonaRelatoreMinoranza);
                 }
 
                 return dto;

@@ -358,6 +358,12 @@ namespace PortaleRegione.Client.Controllers
                 if (model.UIDEM == Guid.Empty)
                 {
                     var newEm = await apiGateway.Emendamento.Salva(model);
+                    // #1724 l'API rilegge l'EM dopo averlo salvato: se la rilettura fallisce risponde senza dati,
+                    // ma l'EM c'e', e riprovando l'utente ne creerebbe un altro
+                    if (newEm == null)
+                        return Json(new ErrorResponse(
+                                "L'emendamento è stato salvato, ma il server non ha restituito i dati. Chiudi la finestra e ricarica l'elenco prima di riprovare."),
+                            JsonRequestBehavior.AllowGet);
                     uidEm = newEm.UIDEM;
                     //return Json(Url.Action("RiepilogoEmendamenti", "Emendamenti", new
                     //{

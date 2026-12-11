@@ -44,7 +44,7 @@ namespace PortaleRegione.BAL
             {
                 var atto = await _unitOfWork.Atti.Get(em.UIDAtto);
 
-                var persona = Users.First(p => p.UID_persona == em.UIDPersonaProponente);
+                var persona = await LeggiUtente(em.UIDPersonaProponente);
                 var personaDto = _mapper.Map<PersonaLightDto, PersonaDto>(persona);
                 var emendamentoDto = await _logicEm.GetEM_DTO(em.UIDEM, atto, personaDto);
                 var attoDto = _mapper.Map<ATTI, AttiDto>(atto);
