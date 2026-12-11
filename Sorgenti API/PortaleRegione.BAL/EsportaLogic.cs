@@ -123,7 +123,8 @@ namespace PortaleRegione.BAL
                     lettere.AddRange(await _unitOfWork.Lettere.GetLettere(comm.UIDComma));
                 }
 
-                var firmeComplete = await _logicFirme.GetFirmatariAtto(model.Atto.UIDAtto);
+                // #1730 raggruppate per EM: un Where a ogni riga scorreva tutte le firme dell'atto
+                var firmeComplete = (await _logicFirme.GetFirmatariAtto(model.Atto.UIDAtto)).ToLookup(f => f.UIDEM);
 
                 var emList = await _logicEm.ScaricaEmendamenti(model, persona, false, true);
                 foreach (var em in emList)
@@ -213,7 +214,7 @@ namespace PortaleRegione.BAL
 
                     if (!string.IsNullOrEmpty(em.DataDeposito))
                     {
-                        var firmeDto = firmeComplete.Where(f => f.UIDEM == em.UIDEM).ToList();
+                        var firmeDto = firmeComplete[em.UIDEM].ToList();
 
                         var firmatari_opendata_ante = "--";
                         try
@@ -443,7 +444,7 @@ namespace PortaleRegione.BAL
             {
                 using (var package = new ExcelPackage())
                 {
-                    var emList = await _logicEm.ScaricaEmendamenti(model, persona);
+                    var emList = await _logicEm.ScaricaEmendamenti(model, persona, light_version: true);
                     var emGroup = emList.Where(em => !em.Rif_UIDEM.HasValue).OrderBy(em => em.OrdinePresentazione);
                     var subemGroup = emList.Where(em => em.Rif_UIDEM.HasValue).OrderBy(em => em.OrdinePresentazione);
                     var groupProgressivo = new List<EmendamentiDto>();

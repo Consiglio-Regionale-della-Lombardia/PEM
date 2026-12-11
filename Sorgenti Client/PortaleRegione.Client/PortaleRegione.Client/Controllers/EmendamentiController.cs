@@ -41,6 +41,11 @@ namespace PortaleRegione.Client.Controllers
     [RoutePrefix("emendamenti")]
     public class EmendamentiController : BaseController
     {
+        // #1730 Gli export rileggono gli EM dai filtri: del view model usano solo atto, filtri, ordinamento e
+        // modo. Basta una pagina da un EM. Con -1 l'API costruiva il DTO completo di ogni EM e il client lo
+        // rimandava indietro intero: sul PDL 220 (11.400 EM) l'export non arrivava in fondo.
+        private const int SizeModelloExport = 1;
+
         /// <summary>
         ///     Controller per visualizzare i dati degli emendamenti contenuti in un atto
         /// </summary>
@@ -1177,7 +1182,7 @@ namespace PortaleRegione.Client.Controllers
                     return Json(new ErrorResponse("Nessun filtro impostato"), JsonRequestBehavior.AllowGet);
 
                 var request = BuildBaseRequestEM(model.Filter);
-                request.size = -1;
+                request.size = SizeModelloExport;
                 if (model.Columns != null && model.Columns.Count > 0)
                     request.columns = model.Columns;
 
@@ -1290,7 +1295,7 @@ namespace PortaleRegione.Client.Controllers
 
                 var request = BuildBaseRequestEM(model.Filter);
                 request.id = Guid.Empty;
-                request.size = -1;
+                request.size = SizeModelloExport;
                 if (model.Columns != null && model.Columns.Count > 0)
                     request.columns = model.Columns;
 

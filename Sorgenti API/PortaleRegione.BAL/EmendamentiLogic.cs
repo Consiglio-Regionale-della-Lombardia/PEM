@@ -2327,15 +2327,15 @@ namespace PortaleRegione.BAL
 
                 var result = new List<EmendamentiDto>();
 
+                // #1730 gli export Excel non usano conteggi e controlli sulle firme: sono quattro query per EM,
+                // e sul PDL 220 (11.400 EM) l'export non arrivava in fondo
+                var atto = light_version ? await _unitOfWork.Atti.Get(model.id) : null;
                 foreach (var guid in em_in_db)
                     try
                     {
-                        var em = await GetEM_DTO(guid);
-                        EM subem = null;
-                        if (em.Rif_UIDEM.HasValue)
-                        {
-                            subem = await GetEM_DTO(em.Rif_UIDEM.Value);
-                        }
+                        var em = light_version
+                            ? await GetEM_DTO_Light(guid, atto, persona)
+                            : await GetEM_DTO(guid);
 
                         em.PersonaProponente = await LeggiUtente(em.UIDPersonaProponente);
                         em.gruppi_politici = await LeggiGruppo(em.id_gruppo);
