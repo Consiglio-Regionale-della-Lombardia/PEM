@@ -1174,15 +1174,43 @@ namespace PortaleRegione.Persistance
                 .ToListAsync();
         }
 
+        /// <summary>
+        ///     EM depositati dell'atto in ordine di votazione, con le sole colonne che servono al nome e
+        ///     alla posizione. Gli altri campi restano vuoti.
+        /// </summary>
         public async Task<List<EM>> GetGrigliaOrdinamento(Guid id)
         {
-            return await PRContext
+            // #1728: l'entita' intera porta con se' testi e copia certificata, e la legge di bilancio
+            // supera i 12000 emendamenti
+            var righe = await PRContext
                 .EM
                 .Where(em => em.UIDAtto == id
                              && em.IDStato >= (int)StatiEnum.Depositato
                              && !em.Eliminato)
                 .OrderBy(em => em.OrdineVotazione)
+                .Select(em => new
+                {
+                    em.UIDEM,
+                    em.Rif_UIDEM,
+                    em.N_EM,
+                    em.Progressivo,
+                    em.N_SUBEM,
+                    em.SubProgressivo,
+                    em.OrdineVotazione
+                })
                 .ToListAsync();
+
+            return righe.Select(r => new EM
+                {
+                    UIDEM = r.UIDEM,
+                    Rif_UIDEM = r.Rif_UIDEM,
+                    N_EM = r.N_EM,
+                    Progressivo = r.Progressivo,
+                    N_SUBEM = r.N_SUBEM,
+                    SubProgressivo = r.SubProgressivo,
+                    OrdineVotazione = r.OrdineVotazione
+                })
+                .ToList();
         }
 
         public async Task SetOrdineVotazione(Guid uidem, int pos)

@@ -540,7 +540,8 @@ namespace PortaleRegione.Client.Controllers
             try
             {
                 var apiGateway = new ApiGateway(Token);
-                return Json(await apiGateway.Atti.GetGrigliaOrdinamento(id), JsonRequestBehavior.AllowGet);
+                // #1728: oltre i 10400 EM circa la lista supera il tetto di 2 MB del serializzatore
+                return JsonSenzaLimiti(await apiGateway.Atti.GetGrigliaOrdinamento(id), JsonRequestBehavior.AllowGet);
             }
             catch (Exception e)
             {

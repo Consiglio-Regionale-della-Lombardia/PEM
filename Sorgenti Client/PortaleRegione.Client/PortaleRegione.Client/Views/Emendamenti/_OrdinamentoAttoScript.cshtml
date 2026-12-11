@@ -30,18 +30,37 @@
     $(".sortable").disableSelection();
 
     async function viewOrdinamentoAtto() {
-        $('#btnSearch').hide();
         waiting(true);
-        await CaricaEmendamenti();
+        var caricati = await CaricaEmendamenti();
+        waiting(false);
+        if (!caricati)
+            return;
+
+        $('#btnSearch').hide();
         $('#pnlViewStandard').hide();
         $('#pnlViewTestoAtto').hide();
         $('#pnlOrdinamento').show();
-        waiting(false);
     }
 
+    // false se la lista non arriva: l'errore e' gia' a video e la lista di prima resta com'era
     async function CaricaEmendamenti() {
         var attoUId = $('#hdUIdAtto').val();
-        var grigliaInDb = await GetGrigliaOrdinamentoEM(attoUId);
+        var grigliaInDb;
+        try {
+            grigliaInDb = await GetGrigliaOrdinamentoEM(attoUId);
+        } catch (err) {
+            return false;
+        }
+
+        // il client risponde 200 anche quando l'api fallisce, con il motivo in message
+        if (!Array.isArray(grigliaInDb)) {
+            swal({
+                title: "Errore",
+                text: (grigliaInDb && grigliaInDb.message) || MESSAGGIO_ERRORE_500,
+                icon: "error"
+            });
+            return false;
+        }
 
         var table = $("#tableOrdinamento");
         var tablePos = $("#tablePositions");
@@ -56,6 +75,7 @@
                 table.append(template_item_em);
                 tablePos.append(template_item_em_pos);
             });
+        return true;
     }
 
     function goToEM(uidem) {

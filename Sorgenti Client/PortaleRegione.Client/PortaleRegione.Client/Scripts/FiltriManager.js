@@ -1016,6 +1016,7 @@ function GetGrigliaOrdinamentoEM(attoUId) {
         }).fail(function(err) {
             console.log("error", err);
             MostraErrore(err);
+            reject(err);
         });
     });
 }

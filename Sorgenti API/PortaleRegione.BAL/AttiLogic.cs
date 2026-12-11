@@ -685,13 +685,53 @@ namespace PortaleRegione.BAL
 
         public async Task<List<EmendamentoExtraLightDto>> GetGrigliaOrdinamento(Guid id)
         {
-            var result = new List<EmendamentoExtraLightDto>();
-            var em = await _unitOfWork.Emendamenti.GetGrigliaOrdinamento(id);
-            foreach (var emInDb in em)
+            // #1728: il pannello vuole solo uid, nome e posizione. Il DTO completo di ogni EM costava quattro
+            // query, otto per un sub, e sul PDL 220 la chiamata non tornava piu'.
+            var griglia = await _unitOfWork.Emendamenti.GetGrigliaOrdinamento(id);
+            var perUid = griglia.ToDictionary(em => em.UIDEM);
+            var nomi = new Dictionary<Guid, string>();
+
+            async Task<string> Nome(EM em)
             {
-                var emDto = await _logicEm.GetEM_DTO(emInDb.UIDEM);
-                result.Add(emDto.toLight());
+                if (nomi.TryGetValue(em.UIDEM, out var nome))
+                    return nome;
+
+                EmendamentiDto riferimento = null;
+                if (em.Rif_UIDEM.HasValue)
+                {
+                    if (!perUid.TryGetValue(em.Rif_UIDEM.Value, out var padre))
+                    {
+                        // un padre fuori dalla griglia si legge dal DB anche se eliminato: il nome del sub
+                        // resta quello vero
+                        padre = await _unitOfWork.Emendamenti.Get(em.Rif_UIDEM.Value, false, true)
+                                ?? throw new InvalidOperationException(
+                                    $"Emendamento padre non trovato per il sub-emendamento {em.UIDEM}");
+                        perUid[padre.UIDEM] = padre;
+                    }
+
+                    riferimento = new EmendamentiDto { N_EM = await Nome(padre) };
+                }
+
+                nome = GetNomeEM(new EmendamentiDto
+                {
+                    Rif_UIDEM = em.Rif_UIDEM,
+                    N_EM = em.N_EM,
+                    Progressivo = em.Progressivo,
+                    N_SUBEM = em.N_SUBEM,
+                    SubProgressivo = em.SubProgressivo
+                }, riferimento);
+                nomi[em.UIDEM] = nome;
+                return nome;
             }
+
+            var result = new List<EmendamentoExtraLightDto>(griglia.Count);
+            foreach (var em in griglia)
+                result.Add(new EmendamentoExtraLightDto
+                {
+                    UIDEM = em.UIDEM,
+                    N_EM = await Nome(em),
+                    OrdineVotazione = em.OrdineVotazione
+                });
 
             return result;
         }
