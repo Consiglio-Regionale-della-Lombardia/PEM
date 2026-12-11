@@ -1865,17 +1865,17 @@ namespace PortaleRegione.Persistance
 
             if (!string.IsNullOrEmpty(qx.TestoLibero1))
             {
+                // Il FilterBuilder lega ogni statement al successivo col suo connettore: l'OR tra
+                // i due testi va sul primo, e il secondo in AND chiude il gruppo.
+                var connettore = !string.IsNullOrEmpty(qx.TestoLibero2)
+                                 && qx.TestoLiberoConnettore == (int)FilterStatementConnector.Or
+                    ? FilterStatementConnector.Or
+                    : FilterStatementConnector.And;
                 filtro._statements.Add(new FilterStatement<string>(
-                    nameof(EM.TestoEM_originale), Operation.Contains, qx.TestoLibero1));
+                    nameof(EM.TestoEM_originale), Operation.Contains, qx.TestoLibero1, default, connettore));
                 if (!string.IsNullOrEmpty(qx.TestoLibero2))
-                {
-                    var connettore = qx.TestoLiberoConnettore == (int)FilterStatementConnector.Or
-                        ? FilterStatementConnector.Or
-                        : FilterStatementConnector.And;
                     filtro._statements.Add(new FilterStatement<string>(
-                        nameof(EM.TestoEM_originale), Operation.Contains, qx.TestoLibero2,
-                        default, connettore));
-                }
+                        nameof(EM.TestoEM_originale), Operation.Contains, qx.TestoLibero2));
             }
 
             if (qx.UIDAtto.HasValue
