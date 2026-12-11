@@ -195,6 +195,8 @@ namespace PortaleRegione.BAL
         public async Task<PersonaDto> GetPersona(Guid personaUId)
         {
             var persona = _mapper.Map<View_UTENTI, PersonaDto>(await _unitOfWork.Persone.Get(personaUId));
+            if (persona == null)
+                return null;
             persona.Gruppo = await GetGruppoAttualePersona(new List<string>() { persona.GruppiAD });
             return persona;
         }

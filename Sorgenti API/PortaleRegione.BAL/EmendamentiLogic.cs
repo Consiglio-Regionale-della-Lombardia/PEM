@@ -443,6 +443,11 @@ namespace PortaleRegione.BAL
         {
             try
             {
+                // #1724 l'API passa CurrentUser, che arriva null se la sua lettura fallisce: ci si ferma prima di toccare l'EM
+                if (persona == null)
+                    throw new InvalidOperationException(
+                        "Dati dell'utente collegato non disponibili: l'emendamento non è stato modificato. Contatta l'amministratore del sistema PEM.");
+
                 // #1577
                 if (model.UIDPersonaProponente == Guid.Empty
                     || model.UIDPersonaProponente == null)
@@ -523,10 +528,19 @@ namespace PortaleRegione.BAL
                     em.EM_Certificato = body_encrypt;
                     await _unitOfWork.CompleteAsync();
                     
+                    // #1724 il testo modificato e' gia' salvato: le firme degli altri si tolgono anche se un
+                    // firmatario non si trova piu', o resterebbero su un testo che non hanno firmato
+                    var altreFirme = firme.Where(i => i.UID_persona != em.UIDPersonaProponente).ToList();
                     var firmatari = new List<string>();
-                    foreach (var firma in firme.Where(i => i.UID_persona != em.UIDPersonaProponente))
+                    foreach (var firma in altreFirme)
                     {
                         var firmatario = await _logicPersona.GetPersona(firma.UID_persona);
+                        if (firmatario == null)
+                        {
+                            Log.Error($"ModificaEmendamento - firmatario {firma.UID_persona} non trovato: niente mail");
+                            continue;
+                        }
+
                         firmatari.Add(firmatario.email);
                     }
                     
@@ -550,7 +564,10 @@ namespace PortaleRegione.BAL
                         {
                             Log.Error("Invio mail", e);
                         }
-                        
+                    }
+
+                    if (altreFirme.Any())
+                    {
                         await _logicFirme.RimuoviFirme(em);
                         await _unitOfWork.CompleteAsync();
                         await PreCompilaAreaPolitica(em);

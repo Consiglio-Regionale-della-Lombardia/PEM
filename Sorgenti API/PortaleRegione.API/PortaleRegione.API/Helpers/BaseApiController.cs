@@ -28,6 +28,7 @@ using PortaleRegione.Contracts;
 using PortaleRegione.DTO.Domain;
 using PortaleRegione.DTO.Enum;
 using PortaleRegione.DTO.Model;
+using PortaleRegione.Logger;
 
 namespace PortaleRegione.API.Helpers
 {
@@ -132,8 +133,10 @@ namespace PortaleRegione.API.Helpers
                 persona.CurrentRole = Session._currentRole;
                 return persona;
             }
-            catch (Exception)
+            catch (Exception e)
             {
+                // #1724 chi riceve null non sa perche': il motivo resta nel log
+                Log.Error("GetCurrentUser", e);
                 return null;
             }
         }
