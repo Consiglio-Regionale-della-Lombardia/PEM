@@ -1413,6 +1413,12 @@ namespace PortaleRegione.Persistance
                 ? ApplicaOrdinamentoGlobaleEM(query)
                 : ApplicaOrdinamentoEM(query, ordine, persona, CLIENT_MODE);
 
+            // #1725 Le bozze hanno OrdinePresentazione e OrdineVotazione a zero: a parita' SQL Server puo'
+            // cambiare l'ordine da una pagina all'altra, e una bozza finisce per non comparire in nessuna.
+            ordered = ordered.ThenBy(em => em.Progressivo)
+                .ThenBy(em => em.SubProgressivo)
+                .ThenBy(em => em.UIDEM);
+
             // 7. Paginazione.
             if (!size.HasValue || size.Value == -1)
                 return await ordered.Select(em => em.UIDEM).ToListAsync();
