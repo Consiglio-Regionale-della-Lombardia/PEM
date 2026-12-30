@@ -82,24 +82,37 @@ async function Filtri_Sedute_CaricaA(ctrlSelect) {
     select.val(filterSelect);
 }
 
-function GetLegislature() {
-    var legislature = get_ListaLegislature();
-    if (legislature.length > 0) {
-        return legislature;
+// #1727 - A sessione scaduta la chiamata segue il redirect e riceve la pagina di login con HTTP 200:
+// finiva nel localStorage al posto della lista e il filtro restava vuoto anche dopo un nuovo login.
+// In cache vale solo un array: cosi' si riparano da soli anche i browser che ce l'hanno gia' sporca.
+function GetListaInCache(leggi, salva, url) {
+    var lista = leggi();
+    if (Array.isArray(lista) && lista.length > 0) {
+        return lista;
     }
 
-    return new Promise(async function(resolve, reject) {
+    return new Promise(function(resolve) {
         $.ajax({
-            url: baseUrl + "/pem/legislature",
+            url: baseUrl + url,
             type: "GET"
         }).done(function(result) {
-            set_ListaLegislature(result);
-            resolve(result);
+            if (Array.isArray(result)) {
+                salva(result);
+                resolve(result);
+            } else if (typeof result === "string") {
+                ErrorAlert("La sessione è scaduta. Ricarica la pagina e accedi di nuovo.");
+            } else {
+                MostraErrore(result);
+            }
         }).fail(function(err) {
             console.log("error", err);
             MostraErrore(err);
         });
     });
+}
+
+function GetLegislature() {
+    return GetListaInCache(get_ListaLegislature, set_ListaLegislature, "/pem/legislature");
 }
 
 function GetProponenti(idLegislatura, gruppoId) {
@@ -499,43 +512,11 @@ async function Filtri_EM_CaricaStatiEM(ctrlSelect) {
 }
 
 function GetStatiEM() {
-    var stati = get_ListaStatiEM();
-    if (stati.length > 0) {
-        return stati;
-    }
-
-    return new Promise(async function(resolve, reject) {
-        $.ajax({
-            url: baseUrl + "/emendamenti/stati-em",
-            type: "GET"
-        }).done(function(result) {
-            set_ListaStatiEM(result);
-            resolve(result);
-        }).fail(function(err) {
-            console.log("error", err);
-            MostraErrore(err);
-        });
-    });
+    return GetListaInCache(get_ListaStatiEM, set_ListaStatiEM, "/emendamenti/stati-em");
 }
 
 function GetStatiDASI() {
-    var stati = get_ListaStatiDASI();
-    if (stati.length > 0) {
-        return stati;
-    }
-
-    return new Promise(async function(resolve, reject) {
-        $.ajax({
-            url: baseUrl + "/dasi/stati",
-            type: "GET"
-        }).done(function(result) {
-            set_ListaStatiDASI(result);
-            resolve(result);
-        }).fail(function(err) {
-            console.log("error", err);
-            MostraErrore(err);
-        });
-    });
+    return GetListaInCache(get_ListaStatiDASI, set_ListaStatiDASI, "/dasi/stati");
 }
 
 // FiltriController unificato (v2026.5.1): /filtri/{modulo}. ModuloEnum.PEM = 1.
@@ -585,43 +566,11 @@ function GetReportsDASI() {
 }
 
 function GetTipiDASI() {
-    var tipi = get_ListaTipiDASI();
-    if (tipi.length > 0) {
-        return tipi;
-    }
-
-    return new Promise(async function(resolve, reject) {
-        $.ajax({
-            url: baseUrl + "/atti/tipi",
-            type: "GET"
-        }).done(function(result) {
-            set_ListaTipiDASI(result);
-            resolve(result);
-        }).fail(function(err) {
-            console.log("error", err);
-            MostraErrore(err);
-        });
-    });
+    return GetListaInCache(get_ListaTipiDASI, set_ListaTipiDASI, "/atti/tipi");
 }
 
 function GetTipiMOZDASI() {
-    var tipi = get_ListaTipiMOZDASI();
-    if (tipi.length > 0) {
-        return tipi;
-    }
-
-    return new Promise(async function(resolve, reject) {
-        $.ajax({
-            url: baseUrl + "/dasi/tipi-moz",
-            type: "GET"
-        }).done(function(result) {
-            set_ListaTipiMOZDASI(result);
-            resolve(result);
-        }).fail(function(err) {
-            console.log("error", err);
-            MostraErrore(err);
-        });
-    });
+    return GetListaInCache(get_ListaTipiMOZDASI, set_ListaTipiMOZDASI, "/dasi/tipi-moz");
 }
 
 function GetAttiSeduteAttive() {
@@ -653,23 +602,7 @@ function GetTipiMOZAbbinabiliDASI() {
 }
 
 function GetSoggettiInterrogabiliDASI() {
-    var soggetti = get_ListaSoggettiIterrogabiliDASI();
-    if (soggetti.length > 0) {
-        return soggetti;
-    }
-
-    return new Promise(async function(resolve, reject) {
-        $.ajax({
-            url: baseUrl + "/dasi/soggetti-interrogabili",
-            type: "GET"
-        }).done(function(result) {
-            set_ListaSoggettiInterrogabiliDASI(result);
-            resolve(result);
-        }).fail(function(err) {
-            console.log("error", err);
-            MostraErrore(err);
-        });
-    });
+    return GetListaInCache(get_ListaSoggettiIterrogabiliDASI, set_ListaSoggettiInterrogabiliDASI, "/dasi/soggetti-interrogabili");
 }
 
 async function Filtri_EM_CaricaTipiEM(ctrlSelect) {
@@ -701,23 +634,7 @@ async function Filtri_EM_CaricaTipiEM(ctrlSelect) {
 }
 
 function GetTipiEM() {
-    var tipi = get_ListaTipiEM();
-    if (tipi.length > 0) {
-        return tipi;
-    }
-
-    return new Promise(async function(resolve, reject) {
-        $.ajax({
-            url: baseUrl + "/emendamenti/tipi-em",
-            type: "GET"
-        }).done(function(result) {
-            set_ListaTipiEM(result);
-            resolve(result);
-        }).fail(function(err) {
-            console.log("error", err);
-            MostraErrore(err);
-        });
-    });
+    return GetListaInCache(get_ListaTipiEM, set_ListaTipiEM, "/emendamenti/tipi-em");
 }
 
 async function Filtri_EM_CaricaPartiEM(ctrlSelect) {
@@ -941,23 +858,7 @@ function Filtri_EM_CaricaPartiProgrammaEM(ctrlSelect) {
 }
 
 function GetPartiEM() {
-    var parti = get_ListaPartiEM();
-    if (parti.length > 0) {
-        return parti;
-    }
-
-    return new Promise(async function(resolve, reject) {
-        $.ajax({
-            url: baseUrl + "/emendamenti/parti-em",
-            type: "GET"
-        }).done(function(result) {
-            set_ListaPartiEM(result);
-            resolve(result);
-        }).fail(function(err) {
-            console.log("error", err);
-            MostraErrore(err);
-        });
-    });
+    return GetListaInCache(get_ListaPartiEM, set_ListaPartiEM, "/emendamenti/parti-em");
 }
 
 function GetArticoli(attoUId) {
@@ -1052,43 +953,11 @@ function GetLettere(commaUId) {
 }
 
 function GetMissioni() {
-    var missioni = get_ListaMissioniEM();
-    if (missioni.length > 0) {
-        return missioni;
-    }
-
-    return new Promise(async function(resolve, reject) {
-        $.ajax({
-            url: baseUrl + "/emendamenti/missioni-em",
-            type: "GET"
-        }).done(function(result) {
-            set_ListaMissioniEM(result);
-            resolve(result);
-        }).fail(function(err) {
-            console.log("error", err);
-            MostraErrore(err);
-        });
-    });
+    return GetListaInCache(get_ListaMissioniEM, set_ListaMissioniEM, "/emendamenti/missioni-em");
 }
 
 function GetTitoliMissioni() {
-    var missioni = get_ListaTitoliMissioniEM();
-    if (missioni.length > 0) {
-        return missioni;
-    }
-
-    return new Promise(async function(resolve, reject) {
-        $.ajax({
-            url: baseUrl + "/emendamenti/titoli-missioni-em",
-            type: "GET"
-        }).done(function(result) {
-            set_ListaTitoliMissioniEM(result);
-            resolve(result);
-        }).fail(function(err) {
-            console.log("error", err);
-            MostraErrore(err);
-        });
-    });
+    return GetListaInCache(get_ListaTitoliMissioniEM, set_ListaTitoliMissioniEM, "/emendamenti/titoli-missioni-em");
 }
 
 //DASI
