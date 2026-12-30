@@ -1865,17 +1865,13 @@ namespace PortaleRegione.Persistance
 
             if (!string.IsNullOrEmpty(qx.TestoLibero1))
             {
-                // Il FilterBuilder lega ogni statement al successivo col suo connettore: l'OR tra
-                // i due testi va sul primo, e il secondo in AND chiude il gruppo.
                 var connettore = !string.IsNullOrEmpty(qx.TestoLibero2)
                                  && qx.TestoLiberoConnettore == (int)FilterStatementConnector.Or
                     ? FilterStatementConnector.Or
                     : FilterStatementConnector.And;
-                filtro._statements.Add(new FilterStatement<string>(
-                    nameof(EM.TestoEM_originale), Operation.Contains, qx.TestoLibero1, default, connettore));
+                AggiungiStatementTesto(filtro, qx.TestoLibero1, connettore);
                 if (!string.IsNullOrEmpty(qx.TestoLibero2))
-                    filtro._statements.Add(new FilterStatement<string>(
-                        nameof(EM.TestoEM_originale), Operation.Contains, qx.TestoLibero2));
+                    AggiungiStatementTesto(filtro, qx.TestoLibero2, FilterStatementConnector.And);
             }
 
             if (qx.UIDAtto.HasValue
@@ -1898,6 +1894,19 @@ namespace PortaleRegione.Persistance
                 filtro._statements.Add(new FilterStatement<T>(
                     propertyId, Operation.EqualTo, lista[i], default, connettore));
             }
+        }
+
+        /// <summary>
+        ///     #1731 - Il testo cercato puo' stare in quello dell'EM o nella relazione illustrativa. Il
+        ///     FilterBuilder lega ogni statement al successivo col suo connettore: l'OR tra i due campi
+        ///     va sul primo, il secondo porta <paramref name="connettore" />, che in AND chiude il gruppo.
+        /// </summary>
+        private void AggiungiStatementTesto(Filter<EM> filtro, string testo, FilterStatementConnector connettore)
+        {
+            filtro._statements.Add(new FilterStatement<string>(
+                nameof(EM.TestoEM_originale), Operation.Contains, testo, default, FilterStatementConnector.Or));
+            filtro._statements.Add(new FilterStatement<string>(
+                nameof(EM.TestoREL_originale), Operation.Contains, testo, default, connettore));
         }
 
         /// <summary>
